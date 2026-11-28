@@ -230,7 +230,13 @@ def link_caller_exits(functions):
             call = block.statements[found]
             origin = getattr(call, "origin", None)
             rest = type(block)(("after", label, found), block.statements[found + 1:], block.end)
-            back = type(block)(("left", label, found), [], ir.Return())
+            # (the way back: the callee went past this function to its caller, which goes on from there as from
+            # any return of this one; so the register is cleared for it, or a caller that tests it after a call of
+            # this function returns too: ESP Ra.De.'s 045E5C, whose table call goes to 045E8C, which leaves its
+            # caller, and to 045E88, whose 045F90 leaves 045E88 alone, lost the rest of its work every time)
+            back_clear = ir.SetReg(LEFT_CALLER, ir.const(0))
+            back_clear.origin = origin
+            back = type(block)(("left", label, found), [back_clear], ir.Return())
             back.end.origin = origin
             clear = ir.SetReg(LEFT_CALLER, ir.const(0))
             clear.origin = origin
